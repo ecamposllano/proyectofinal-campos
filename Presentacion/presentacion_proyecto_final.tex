@@ -1,0 +1,447 @@
+\documentclass{beamer}
+\usetheme{Warsaw}            % más prolijo que "default"; probá también Warsaw o metropolis
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+
+\usepackage{colortbl}
+\definecolor{cl0}{HTML}{1F4E9E}   % azul
+\definecolor{cl1}{HTML}{F2B600}   % amarillo
+\definecolor{cl2}{HTML}{2E9E44}   % verde
+\definecolor{cl3}{HTML}{D7263D}   % rojo
+\definecolor{cl4}{HTML}{00B8D4}   % celeste
+\definecolor{cl5}{HTML}{7B4A12}   % marrón
+\definecolor{cl6}{HTML}{E91E8C}   % rosa
+\definecolor{cl7}{HTML}{000000}   % negro
+\definecolor{clruido}{HTML}{A9A9A9}  % darkgray de matplotlib
+
+\title[Segmentación de Clientes con Aprendizaje No Supervisado]{Segmentación de Clientes con Algoritmos de Aprendizaje
+	Automático no Supervisado}
+\subtitle{Proyecto Final de Tecnicatura en Inteligencia Artificial}
+\author{Ernestina Campos Llano}
+\institute{Universidad Nacional de Hurlingham}
+\date{17 de diciembre de 2026}
+
+\begin{document}
+	
+	\begin{frame}[plain]
+		\maketitle
+	\end{frame}
+	
+	\begin{frame}{Contexto y objetivo}
+		\vspace{0.6cm}
+		\begin{itemize}
+			\item Tener datos $\neq$ tener información útil
+			\item Desafío: convertirlos en decisiones estratégicas (retención, marketing, valor a largo plazo)
+		\end{itemize}
+		\begin{center}
+			\resizebox{\textwidth}{!}{%
+				\begin{tikzpicture}[
+					caja/.style={draw, rounded corners, thick, align=center,
+						text width=2.7cm, minimum height=2.8cm, inner sep=6pt},
+					op/.style={font=\Huge\bfseries}
+					]
+					\node[caja, fill=blue!10] (rfm) {
+						\textbf{RFM}\\[4pt]
+						\textbf{R}ecencia\\
+						\textbf{F}recuencia\\
+						\textbf{M}onto
+					};
+					\node[caja, fill=green!10, right=1.1cm of rfm] (clu) {
+						\textbf{Clustering}\\[4pt]
+						Aprendizaje no supervisado\\
+						(sin etiquetas)
+					};
+					\node[caja, fill=orange!15, right=1.1cm of clu] (seg) {
+						\textbf{Segmentos}\\[4pt]
+						Grupos de clientes con comportamiento de compra similar
+					};
+					\node[op] at ($(rfm.east)!0.5!(clu.west)$) {+};
+					\node[op] at ($(clu.east)!0.5!(seg.west)$) {=};
+				\end{tikzpicture}%
+			}
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{Conjunto de datos: Online Retail II}
+		\small
+		\begin{itemize}\setlength{\itemsep}{2pt}
+			\item \textbf{Fuente:} UCI Machine Learning Repository
+			\item \textbf{Periodo:} diciembre del 2009 a diciembre del 2011
+			\item \textbf{Variables:} Factura, Código de Artículo, Descripción, Cantidad, Fecha de Factura, Precio, Cliente ID y País
+		\end{itemize}
+		
+		\vspace{0.3cm}
+		\begin{center}
+			\resizebox{0.95\textwidth}{!}{%
+				\begin{tikzpicture}[
+					card/.style={rounded corners=1pt, fill=gray!8, draw=gray!40,
+						text width=1.9cm, minimum width=2cm, minimum height=1.6cm,
+						align=center, inner sep=3pt},
+					bar/.style={rounded corners=1pt, minimum width=2.1cm, minimum height=0.2cm}
+					]
+					\node[card] (a) {\small\bfseries 1.067.371\\[1pt] \scriptsize registros};
+					\node[card, right=0.3cm of a] (b) {\small\bfseries 5.942\\[1pt] 	\scriptsize clientes únicos};
+					\node[card, right=0.3cm of b] (c) {\small\bfseries 43\\[1pt] 	\scriptsize países};
+					\node[bar, fill=blue!60, anchor=south] at (a.north) {};
+					\node[bar, fill=green!60!black, anchor=south] at (b.north) {};
+					\node[bar, fill=orange!80, anchor=south] at (c.north) {};
+				\end{tikzpicture}%
+			}
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{Limpieza de datos}
+		\begin{center}
+			{\small
+				\renewcommand{\arraystretch}{1.3}
+				\begin{tabular}{l r}
+					\hline
+					\textbf{Motivo de limpieza} & \textbf{Registros afectados} \\
+					\hline
+					Sin Cliente ID                  & 243.007 \\
+					Cancelaciones                   & 19.494 \\
+					Cantidad con valores negativos  & 22.950 \\
+					Precio con valores negativos    & 6.207 \\
+					\hline
+			\end{tabular}}
+			
+			\vspace{0.1cm}
+			\tiny Un registro puede tener más de un motivo.
+			
+			\vspace{0.6cm}
+			\small
+			\textbf{1.067.371 $\rightarrow$ 779.425} registros (27,0\,\%)\\
+			\textbf{5.942 $\rightarrow$ 5.878} clientes únicos
+		\end{center}
+	\end{frame}
+	
+
+	\begin{frame}{Distribución geográfica}
+		\begin{center}
+			\begin{tikzpicture}[
+				card/.style={rounded corners=3pt, fill=gray!8, draw=gray!40,
+					text width=2.6cm, minimum height=1.1cm, align=center, inner sep=2pt},
+				bar/.style={rounded corners=3pt, minimum width=2.6cm+4pt, minimum height=0.15cm}
+				]
+				\node[card] (a) {\normalsize\bfseries 89,86\,\%\\[1pt] \tiny de los registros};
+				\node[card, right=0.4cm of a] (b) {\normalsize\bfseries 82,82\,\%\\[1pt] \tiny de la facturación};
+				\node[bar, fill=blue!60, anchor=south] at (a.north) {};
+				\node[bar, fill=green!60!black, anchor=south] at (b.north) {};
+			\end{tikzpicture}
+			
+			\vspace{0.05cm}
+			\tiny Reino Unido, sobre un total de 43 países
+			
+			\vspace{0.15cm}
+			\scriptsize\textbf{Top 15 países por cantidad de registros (sin Reino Unido)}
+			
+			\vspace{0.1cm}
+			\includegraphics[height=5.2cm]{../graficos/barras_paises_sin_uk.png}
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{Distribución geográfica: Reino Unido vs. resto del mundo}
+		\begin{center}
+			{\small
+				\renewcommand{\arraystretch}{1.2}
+				\begin{tabular}{l r r}
+					\hline
+					& \textbf{Reino Unido} & \textbf{Resto del mundo} \\
+					\hline
+					Clientes únicos             & 5.350   & 529 \\
+					Ticket promedio por factura & 429,00  & 870,94 \\
+					Ítems promedio por factura  & 254,39  & 578,05 \\
+					\hline
+			\end{tabular}}
+			
+			\vspace{0.5cm}
+			\begin{itemize}
+				\item Fuera de Reino Unido, el ticket promedio es \textbf{más del doble}
+				\item Perfil más parecido a un mayorista o distribuidor
+			\end{itemize}
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{RFM: Cálculo}
+		\small
+		Dataset limpio, solo clientes de \textbf{Reino Unido}: \textbf{5.350 clientes}, cada uno descripto por tres variables.
+		
+		\vspace{0.5cm}
+		\begin{center}
+			\begin{tabular}{c@{\hspace{0.7cm}}l}
+				{\Huge\bfseries\color{blue!70!black} R} &
+				\parbox{8.5cm}{\textbf{Recencia}\\[1pt]
+					\footnotesize Días desde la última compra hasta una fecha de referencia (el día posterior a la última transacción del dataset)} \\[0.7cm]
+				{\Huge\bfseries\color{green!50!black} F} &
+				\parbox{8.5cm}{\textbf{Frecuencia}\\[1pt]
+					\footnotesize Cantidad de facturas únicas, es decir, de compras distintas} \\[0.7cm]
+				{\Huge\bfseries\color{orange!80!black} M} &
+				\parbox{8.5cm}{\textbf{Monto}\\[1pt]
+					\footnotesize Suma total del importe de todas sus transacciones}
+			\end{tabular}
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{RFM: Estadísticas descriptivas}
+		\begin{center}
+			{\footnotesize
+				\renewcommand{\arraystretch}{1.15}
+				\begin{tabular}{l r r r}
+					\hline
+					& \textbf{Recencia} & \textbf{Frecuencia} & \textbf{Monto} \\
+					\hline
+					Media           & 203,00 & 6,27  & 2.689,58 \\
+					Desvío estándar & 209,96 & 12,00 & 11.706,53 \\
+					Mínimo          & 1      & 1     & 2,95 \\
+					Primer cuartil  & 26     & 1     & 330,20 \\
+					Mediana         & 98,5   & 3     & 829,44 \\
+					Tercer cuartil  & 382    & 7     & 2.156,25 \\
+					Máximo          & 739    & 336   & 580.987,04 \\
+					\hline
+			\end{tabular}}
+		\end{center}
+		
+		\vspace{0.2cm}
+		\small
+		\begin{itemize}\setlength{\itemsep}{2pt}
+			\item Las tres variables son \textbf{asimétricas}, sobre todo el Monto
+			\item Monto: mediana \textbf{829,44}, media \textbf{2.689,58}, máximo \textbf{580.987,04}
+			\item Un grupo chico de clientes compra mucho más que el resto
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Escalamiento de variables}
+		\small
+		\begin{itemize}\setlength{\itemsep}{3pt}
+			\item Las variables están en \textbf{escalas distintas}: días, cantidad de compras y monto
+			\item Sin escalar, el \textbf{Monto domina} el cálculo de distancias y distorsiona los clusters
+			\item Se aplica la estandarización \textbf{z-score}
+		\end{itemize}
+		
+		\begin{center}
+			\normalsize $z = \dfrac{x - \mu}{\sigma}$
+			
+			\vspace{0.3cm}
+			{\footnotesize
+				\renewcommand{\arraystretch}{1.1}
+				\begin{tabular}{l r r r}
+					\hline
+					\textbf{Luego del escalamiento} & \textbf{Recencia} & \textbf{Frecuencia} & \textbf{Monto} \\
+					\hline
+					Media           & $\approx 0$ & $\approx 0$ & $\approx 0$ \\
+					Desvío estándar & 1,00 & 1,00 & 1,00 \\
+					Mínimo          & $-0{,}96$ & $-0{,}44$ & $-0{,}23$ \\
+					Primer cuartil  & $-0{,}84$ & $-0{,}44$ & $-0{,}20$ \\
+					Mediana         & $-0{,}50$ & $-0{,}27$ & $-0{,}16$ \\
+					Tercer cuartil  & 0,85 & 0,06 & $-0{,}05$ \\
+					Máximo          & 2,55 & 27,49 & 49,40 \\
+					\hline
+			\end{tabular}}
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{Escalamiento de variables}
+		\begin{center}
+			\includegraphics[width=0.48\textwidth]{../graficos/boxplot_rfm_escalado.png}\hfill
+			\includegraphics[width=0.48\textwidth]{../graficos/boxplot_rfm_escalado_zoom.png}
+			
+			\vspace{0.1cm}
+			\scriptsize Izquierda: completo \quad|\quad Derecha: con zoom en el eje vertical
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{\emph{Clustering}}
+		\small
+		\begin{itemize}\setlength{\itemsep}{3pt}
+			\item Técnica de aprendizaje \textbf{no supervisado}: no hay etiquetas ni una ``respuesta correcta''
+			\item Agrupa observaciones de modo que las de un mismo grupo sean \textbf{más parecidas entre sí} que a las de otros grupos
+			\item Cada cliente es un punto (R, F, M) y se agrupan los de \textbf{comportamiento de compra similar}
+		\end{itemize}
+		
+		\vspace{0.2cm}
+		\begin{center}
+			\begin{tikzpicture}[scale=0.9]
+				% Datos sin agrupar
+				\foreach \x/\y in {0.2/0.3, 0.5/0.9, 0.9/0.4, 0.4/0.6, 0.8/0.8, 0.6/0.2,
+					2.2/1.3, 2.6/1.7, 2.9/1.2, 2.4/1.0, 2.8/1.6,
+					1.0/2.0, 1.4/2.3, 1.2/1.8, 1.6/2.1}
+				\fill[gray!70] (\x,\y) circle (2.2pt);
+				\node[font=\scriptsize] at (1.5,-0.5) {Sin etiquetas};
+				
+				\draw[->, thick] (3.5,1.1) -- (4.5,1.1);
+				
+				% Datos agrupados
+				\begin{scope}[xshift=5.2cm]
+					\foreach \x/\y in {0.2/0.3, 0.5/0.9, 0.9/0.4, 0.4/0.6, 0.8/0.8, 0.6/0.2}
+					\fill[blue!60] (\x,\y) circle (2.2pt);
+					\foreach \x/\y in {2.2/1.3, 2.6/1.7, 2.9/1.2, 2.4/1.0, 2.8/1.6}
+					\fill[green!60!black] (\x,\y) circle (2.2pt);
+					\foreach \x/\y in {1.0/2.0, 1.4/2.3, 1.2/1.8, 1.6/2.1}
+					\fill[orange!80] (\x,\y) circle (2.2pt);
+					\node[font=\scriptsize] at (1.5,-0.5) {Clusters};
+				\end{scope}
+			\end{tikzpicture}
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{\emph{Clustering}: K-\emph{means}}
+		\small
+		\begin{itemize}\setlength{\itemsep}{4pt}
+			\item Agrupa en $k$ clusters minimizando la distancia de cada punto al \textbf{centroide} de su grupo
+			\item Hay que \textbf{definir $k$ de antemano}
+			\item Se elige con el \textbf{método del codo}: se mira cómo baja la inercia (suma de distancias al cuadrado) al aumentar $k$
+		\end{itemize}
+		
+		\begin{center}
+		\includegraphics[height=5.2cm]{../graficos/codo_k.png}
+		\end{center} 
+	\end{frame}
+	
+	\begin{frame}{\emph{Resultados}: K-\emph{means} ($k = 5$)}
+		\begin{center}
+			\resizebox{0.85\textwidth}{!}{%
+				\renewcommand{\arraystretch}{1.25}
+				\begin{tabular}{c r r r r l}
+					\hline
+					\emph{\textbf{Cluster}} & \textbf{Clientes} & \textbf{Recencia} & \textbf{Frecuencia} & \textbf{Monto} & \textbf{Perfil} \\
+					\hline
+					\textcolor{cl0}{\Large$\bullet$} 0 & 3.240 & 74,82  & 5,36   & 1.794,78   & Regulares \\
+					\textcolor{cl1}{\Large$\bullet$} 1 & 21    & 23,86  & 125,62 & 103.602,85 & Compra extrema \\
+					\textcolor{cl2}{\Large$\bullet$} 2 & 1.773 & 470,49 & 2,17   & 678,72     & Inactivos \\
+					\textcolor{cl3}{\Large$\bullet$} 3 & 315   & 28,48  & 30,31  & 14.647,99  & Alto valor \\
+					\textcolor{cl4}{\Large$\bullet$} 4 & 1     & 1,00   & 145,00 & 580.987,04 & Un solo cliente \\
+					\hline
+				\end{tabular}
+			}
+			
+			\includegraphics[width=0.6\textwidth]{../graficos/rfm_3d_kmeans_k5.png}\hfill
+		\end{center}
+	\end{frame}
+	
+	\begin{frame}{\emph{Clustering}: DBSCAN}
+		\small
+		\begin{itemize}\setlength{\itemsep}{4pt}
+			\item Agrupa los puntos que están \textbf{suficientemente cerca entre sí}
+			\item Los puntos aislados quedan como \textbf{ruido}
+			\item \texttt{epsilon}: distancia máxima para ser vecinos
+			\item \texttt{min\_samples}: vecinos mínimos para ser parte de un \emph{cluster}
+		\end{itemize}
+		
+		\vspace{0.3cm}
+		\textbf{\emph{Grid search}}
+		\begin{itemize}\setlength{\itemsep}{2pt}
+			\item Búsqueda combinando valores de \texttt{eps} y \texttt{min\_puntos}
+			\item \textbf{\texttt{eps} = 0,2} y \textbf{\texttt{min\_puntos} = 5}, con 4 \emph{clusters} y 3,40\,\% de ruido
+		\end{itemize}
+
+	\end{frame}
+	
+	\begin{frame}{\emph{Resultados}: DBSCAN}
+		\begin{center}
+			\resizebox{0.85\textwidth}{!}{%
+				\renewcommand{\arraystretch}{1.25}
+				\begin{tabular}{c r r r l}
+					\hline
+					\emph{\textbf{Cluster}} & \textbf{Clientes} & \textbf{Recencia} & \textbf{Frecuencia} & \textbf{Monto} \\
+					\hline
+					\textcolor{clruido}{\Large$\bullet$} Ruido ($-1$) & 182   & 126,33 & 42,05 & 32.350,80\\
+					\textcolor{cl0}{\Large$\bullet$} 0                & 5.153 & 205,49 & 4,98  & 1.638,17\\
+					\textcolor{cl1}{\Large$\bullet$} 1                & 7     & 324,57 & 12,00 & 4.051,40 \\
+					\textcolor{cl2}{\Large$\bullet$} 2                & 4     & 71,50  & 28,50 & 3.881,86 \\
+					\textcolor{cl3}{\Large$\bullet$} 3                & 4     & 405,25 & 11,50 & 4.004,72 \\
+					\hline
+				\end{tabular}
+			}
+			
+			\includegraphics[width=0.48\textwidth]{../graficos/rfm_3d_dbscan.png}\hfill
+		\end{center}
+		
+
+	\end{frame}
+	
+	
+	\begin{frame}{\emph{Clustering}: HDBSCAN}
+		\small
+		\begin{itemize}\setlength{\itemsep}{4pt}
+			\item Construye una \textbf{jerarquía de \emph{clusters}} a distintos niveles de densidad
+			\item Selecciona automáticamente los \emph{clusters} más \textbf{estables}
+			\item \textbf{No necesita fijar} un \texttt{epsilon}
+			\item \texttt{min\_cluster\_size}: tamaño mínimo para que un grupo sea \emph{cluster}
+			\item \texttt{min\_samples}: qué tan estricto es al decidir qué es ruido
+		\end{itemize}
+		
+		\vspace{0.3cm}
+		\textbf{\emph{Grid search}}
+		\begin{itemize}\setlength{\itemsep}{2pt}
+			\item Búsqueda combinando \texttt{min\_cluster\_size} y \texttt{min\_samples}
+			\item \textbf{\texttt{min\_cluster\_size} = 200} y \textbf{\texttt{min\_puntos} = 1}, con 9 \emph{clusters}
+			
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{\emph{Resultados}: HDBSCAN (200/1)}
+		\begin{center}
+			\resizebox{0.95\textwidth}{!}{%
+				\renewcommand{\arraystretch}{1.1}
+				\begin{tabular}{c r r r r l}
+					\hline
+					\textbf{Cluster} & \textbf{Clientes} & \textbf{Recencia} & \textbf{Frecuencia} & \textbf{Monto} & \textbf{Perfil} \\
+					\hline
+					\textcolor{clruido}{\Large$\bullet$} Ruido ($-1$) & 1.173 & 203,25 & 16,69 & 8.700,18 & Monto más alto \\
+					\textcolor{cl0}{\Large$\bullet$} 0 & 218 & 30,29  & 10,96 & 3.299,60 & Activos y frecuentes \\
+					\textcolor{cl1}{\Large$\bullet$} 1 & 575 & 49,19  & 7,22  & 2.249,39 & Activos y frecuentes \\
+					\textcolor{cl2}{\Large$\bullet$} 2 & 313 & 467,77 & 2,00  & 533,26   & Casi perdidos \\
+					\textcolor{cl3}{\Large$\bullet$} 3 & 520 & 108,38 & 2,00  & 599,32   & Intermedios \\
+					\textcolor{cl4}{\Large$\bullet$} 4 & 277 & 86,28  & 5,00  & 1.511,66 & Intermedios \\
+					\textcolor{cl5}{\Large$\bullet$} 5 & 317 & 83,15  & 4,00  & 1.126,10 & Intermedios \\
+					\textcolor{cl6}{\Large$\bullet$} 6 & 575 & 164,57 & 3,00  & 902,58   & Intermedios \\
+					\textcolor{cl7}{\Large$\bullet$} 7 & 633 & 132,91 & 1,00  & 313,56   & Compra única reciente \\
+					\textcolor{cl0}{\Large$\bullet$} 8 & 749 & 508,62 & 1,00  & 266,35   & Compra única, perdidos \\
+					\hline
+				\end{tabular}%
+			}
+		\end{center}
+		
+		\vspace{0.1cm}
+		\small
+		\begin{itemize}\setlength{\itemsep}{2pt}
+			\item \textbf{9 clusters} que van del cliente activo al perdido, con una transición gradual
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{\emph{Resultados}: HDBSCAN (200/1)}
+		\begin{center}
+			\includegraphics[width=0.48\textwidth]{../graficos/rfm_3d_hdbscan_200_1.png}\hfill
+			\includegraphics[width=0.48\textwidth]{../graficos/hdbscan_200_1_recencia_monto_zoom.png}
+			
+			\vspace{0.1cm}
+			\scriptsize Izquierda: vista 3D (R, F, M) \quad|\quad Derecha: Recencia-Monto con zoom
+		\end{center}
+		
+		\small
+		\begin{itemize}\setlength{\itemsep}{2pt}
+			\item Los clusters 7 y 8 compraron una sola vez, pero se separan por \textbf{recencia} (133 contra 509 días): sirven para estrategias de recontacto distintas
+			\item El ruido no es solo ``los menos valiosos'': agrupa casos atípicos, entre ellos clientes de compra grande
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Evaluación: métricas internas}
+	\end{frame}
+
+	\end{frame}
+	
+	\begin{frame}{Comparación de los modelos}
+	\end{frame}
+	
+	\begin{frame}{Comparación de los modelos}
+	\end{frame}
+	
+	\begin{frame}{Conclusiones}
+	\end{frame}
+\end{document}
