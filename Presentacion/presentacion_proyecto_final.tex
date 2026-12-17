@@ -18,13 +18,14 @@
 \definecolor{cl5}{HTML}{7B4A12}   % marrón
 \definecolor{cl6}{HTML}{E91E8C}   % rosa
 \definecolor{cl7}{HTML}{000000}   % negro
-\definecolor{clruido}{HTML}{A9A9A9}  % darkgray de matplotlib
+\definecolor{clruido}{HTML}{A9A9A9}  % gris
 
 \title[Segmentación de Clientes con Aprendizaje No Supervisado]{Segmentación de Clientes con Algoritmos de Aprendizaje
 	Automático no Supervisado}
 \subtitle{Proyecto Final de Tecnicatura en Inteligencia Artificial}
 \author{Ernestina Campos Llano}
-\institute{Universidad Nacional de Hurlingham}
+\institute{Universidad Nacional de Hurlingham \\
+			Tutora: Dr. Andrea Rey}
 \date{17 de diciembre de 2026}
 
 \begin{document}
@@ -54,8 +55,7 @@
 					};
 					\node[caja, fill=green!10, right=1.1cm of rfm] (clu) {
 						\textbf{Clustering}\\[4pt]
-						Aprendizaje no supervisado\\
-						(sin etiquetas)
+						Aprendizaje no supervisado
 					};
 					\node[caja, fill=orange!15, right=1.1cm of clu] (seg) {
 						\textbf{Segmentos}\\[4pt]
@@ -127,28 +127,19 @@
 		\begin{center}
 			\begin{tikzpicture}[
 				card/.style={rounded corners=3pt, fill=gray!8, draw=gray!40,
-					text width=2.6cm, minimum height=1.1cm, align=center, inner sep=2pt},
-				bar/.style={rounded corners=3pt, minimum width=2.6cm+4pt, minimum height=0.15cm}
+					text width=3.6cm, minimum height=2.3cm, align=center, inner sep=3pt},
+				bar/.style={rounded corners=3pt, minimum width=3.6cm+4pt, minimum height=0.15cm}
 				]
-				\node[card] (a) {\normalsize\bfseries 89,86\,\%\\[1pt] \tiny de los registros};
-				\node[card, right=0.4cm of a] (b) {\normalsize\bfseries 82,82\,\%\\[1pt] \tiny de la facturación};
-				\node[bar, fill=blue!60, anchor=south] at (a.north) {};
-				\node[bar, fill=green!60!black, anchor=south] at (b.north) {};
+				\node[card] (a) {\Large\bfseries 89,86\,\%\\[2pt] \small de los registros};
+				\node[card, right=0.4cm of a] (b) {\Large\bfseries 82,82\,\%\\[2pt] \small de la facturación};
+				\node[bar, fill=blue!80, anchor=south] at (a.north) {};
+				\node[bar, fill=green!80!black, anchor=south] at (b.north) {};
 			\end{tikzpicture}
 			
 			\vspace{0.05cm}
 			\tiny Reino Unido, sobre un total de 43 países
 			
-			\vspace{0.15cm}
-			\scriptsize\textbf{Top 15 países por cantidad de registros (sin Reino Unido)}
-			
-			\vspace{0.1cm}
-			\includegraphics[height=5.2cm]{../graficos/barras_paises_sin_uk.png}
-		\end{center}
-	\end{frame}
-	
-	\begin{frame}{Distribución geográfica: Reino Unido vs. resto del mundo}
-		\begin{center}
+			\vspace{0.5cm}
 			{\small
 				\renewcommand{\arraystretch}{1.2}
 				\begin{tabular}{l r r}
@@ -163,12 +154,15 @@
 			
 			\vspace{0.5cm}
 			\begin{itemize}
+				\normalsize
 				\item Fuera de Reino Unido, el ticket promedio es \textbf{más del doble}
 				\item Perfil más parecido a un mayorista o distribuidor
 			\end{itemize}
+			
 		\end{center}
 	\end{frame}
 	
+
 	\begin{frame}{RFM: Cálculo}
 		\small
 		Dataset limpio, solo clientes de \textbf{Reino Unido}: \textbf{5.350 clientes}, cada uno descripto por tres variables.
@@ -247,8 +241,8 @@
 	
 	\begin{frame}{RFM: Escalamiento de variables}
 		\begin{center}
-			\includegraphics[width=0.48\textwidth]{../graficos/boxplot_rfm_escalado.png}\hfill
-			\includegraphics[width=0.48\textwidth]{../graficos/boxplot_rfm_escalado_zoom.png}
+			\includegraphics[width=0.5\textwidth]{../graficos/boxplot_rfm_escalado.png}\hfill
+			\includegraphics[width=0.5\textwidth]{../graficos/boxplot_rfm_escalado_zoom.png}
 			
 			\vspace{0.1cm}
 			\scriptsize Izquierda: completo \quad|\quad Derecha: con zoom en el eje vertical
@@ -348,7 +342,7 @@
 				\renewcommand{\arraystretch}{1.25}
 				\begin{tabular}{c r r r l}
 					\hline
-					\textbf{\emph{Cluster}} & \textbf{Clientes} & \textbf{Recencia} & \textbf{Frecuencia} & \textbf{Monto} \\
+					\textbf{\emph{Cluster}} & \textbf{Clientes} & \textbf{Recencia prom.} & \textbf{Frecuencia prom.} & \textbf{Monto prom.} \\
 					\hline
 					\textcolor{clruido}{\Large$\bullet$} Ruido ($-1$) & 182   & 126,33 & 42,05 & 32.350,80\\
 					\textcolor{cl0}{\Large$\bullet$} 0                & 5.153 & 205,49 & 4,98  & 1.638,17\\
@@ -392,7 +386,7 @@
 				\renewcommand{\arraystretch}{1.1}
 				\begin{tabular}{c r r r r l}
 					\hline
-					\textbf{Cluster} & \textbf{Clientes} & \textbf{Recencia} & \textbf{Frecuencia} & \textbf{Monto} & \textbf{Perfil} \\
+					\textbf{Cluster} & \textbf{Clientes} & \textbf{Recencia prom.} & \textbf{Frecuencia prom.} & \textbf{Monto prom.} & \textbf{Perfil} \\
 					\hline
 					\textcolor{clruido}{\Large$\bullet$} Ruido ($-1$) & 1.173 & 203,25 & 16,69 & 8.700,18 & Monto más alto \\
 					\textcolor{cl0}{\Large$\bullet$} 0 & 218 & 30,29  & 10,96 & 3.299,60 & Activos y frecuentes \\
@@ -431,8 +425,8 @@
 	
 	\begin{frame}{\emph{Resultados}: HDBSCAN visualización en el plano Frecuencia-Monto}
 		\begin{center}
-			\includegraphics[width=0.54\textwidth]{../graficos/clusters_frecuencia_monto_hdbscan2.png}\hfill
-			\includegraphics[width=0.54\textwidth]{../graficos/clusters_frecuencia_monto_zoom_hdbscan2.png}\hfill
+			\includegraphics[width=0.5\textwidth]{../graficos/clusters_frecuencia_monto_hdbscan2.png}\hfill
+			\includegraphics[width=0.5\textwidth]{../graficos/clusters_frecuencia_monto_zoom_hdbscan2.png}\hfill
 		\end{center}
 		
 		\vspace{0.1cm}
@@ -440,8 +434,8 @@
 	
 	\begin{frame}{\emph{Resultados}: HDBSCAN visualización en el plano Recencia-Monto}
 		\begin{center}
-			\includegraphics[width=0.54\textwidth]{../graficos/clusters_recencia_monto_hdbscan2.png}\hfill
-			\includegraphics[width=0.54\textwidth]{../graficos/clusters_recencia_monto_zoom_hdbscan2.png}\hfill
+			\includegraphics[width=0.5\textwidth]{../graficos/clusters_recencia_monto_hdbscan2.png}\hfill
+			\includegraphics[width=0.5\textwidth]{../graficos/clusters_recencia_monto_zoom_hdbscan2.png}\hfill
 		\end{center}
 		
 		\vspace{0.1cm}
@@ -458,7 +452,6 @@
 			\item $i$: un cliente cualquiera del conjunto de datos
 			\item $a(i)$: distancia promedio entre $i$ y los demás puntos de \textbf{su mismo \emph{cluster}}
 			\item $b(i)$: distancia promedio entre $i$ y los puntos del \textbf{\emph{cluster} vecino más cercano}
-			\item $\max\{a(i), b(i)\}$: normaliza el resultado para que quede entre $-1$ y $1$
 			\item $s(i)$: valor del cliente $i$; el Silhouette global es el promedio de $s(i)$ sobre todos los clientes
 		\end{itemize}
 		
@@ -476,9 +469,10 @@
 		\small
 		\begin{itemize}\setlength{\itemsep}{4pt}
 			\item $k$: cantidad de \emph{clusters}
-			\item $\sigma_i$: dispersión promedio dentro del \emph{cluster} $i$ (qué tan lejos están sus puntos de su centroide)
-			\item $c_i$: centroide del \emph{cluster} $i$
-			\item $d(c_i, c_j)$: distancia entre los centroides de los \emph{clusters} $i$ y $j$
+			\item $i$, $j$: dos clusters distintos; la fórmula compara cada cluster $i$ contra cada otro cluster $j$
+			\item $\sigma_i$, $\sigma_j$: dispersión promedio dentro de los clusters $i$ y $j$ (qué tan lejos están sus puntos de su centroide)
+			\item $c_i$, $c_j$: centroides de los clusters $i$ y $j$
+			\item $d(c_i, c_j)$: distancia entre esos dos centroides
 			\item $\max_{j \neq i}$: para cada \emph{cluster}, se queda con su \textbf{peor vecino} (alta dispersión y poca distancia)
 			\item $\frac{1}{k}\sum$: se promedia ese peor caso entre todos los \emph{clusters}
 		\end{itemize}
@@ -550,7 +544,6 @@
 			\item \textbf{HDBSCAN:} 9 \emph{clusters} que van del cliente activo al perdido
 			\begin{itemize}
 				\item Métricas más bajas, pero perfiles más finos para el negocio
-				\item Permitió identificar clusters a distintas densidades
 				\item Ruido: 21,9\,\% de los clientes, con monto promedio alto
 			\end{itemize}
 		\end{itemize}
